@@ -5,6 +5,7 @@ export const initialState = {
   accumulator: null,
   pending: null,
   repeat: null,
+  error: false,
 };
 
 const operations = {
@@ -14,15 +15,33 @@ const operations = {
   '/': (a, b) => a / b,
 };
 
+function apply(operator, a, b) {
+  return Number(operations[operator](a, b).toPrecision(12));
+}
+
+// Numbers outside this range no longer fit the Display in plain notation.
+function format(value) {
+  const magnitude = Math.abs(value);
+  const fits = magnitude === 0 || (magnitude >= 1e-6 && magnitude < 1e12);
+  return fits ? String(value) : value.toExponential();
+}
+
+const errorState = { ...initialState, display: 'Error', error: true };
+
+const commands = ['=', 'C', 'AC', 'Backspace', '±'];
+
 export function press(state, key) {
+  const known = /^[0-9.]$/.test(key) || key in operations || commands.includes(key);
+  if (!known) return state;
+  // The next key after the Error state starts over from a fresh Entry.
+  if (state.error) state = initialState;
   if (/^[0-9.]$/.test(key)) return typeDigit(state, key);
   if (key in operations) return pressOperator(state, key);
   if (key === '=') return pressEquals(state);
   if (key === 'C') return { ...state, display: '0', entry: '0', typing: false };
   if (key === 'AC') return initialState;
   if (key === 'Backspace') return pressBackspace(state);
-  if (key === '±') return pressSignToggle(state);
-  return state;
+  return pressSignToggle(state);
 }
 
 function pressSignToggle(state) {
@@ -30,7 +49,7 @@ function pressSignToggle(state) {
   if (showingResult) {
     if (state.accumulator === 0) return state;
     const accumulator = -state.accumulator;
-    return { ...state, display: String(accumulator), accumulator };
+    return { ...state, display: format(accumulator), accumulator };
   }
   if (Number(state.entry) === 0 && !state.entry.includes('.')) return state;
   const entry = state.entry.startsWith('-') ? state.entry.slice(1) : '-' + state.entry;
@@ -48,11 +67,12 @@ function pressBackspace(state) {
 function pressOperator(state, operator) {
   if (state.pending && !state.typing) return { ...state, pending: operator };
   const accumulator = state.pending
-    ? operations[state.pending](state.accumulator, Number(state.entry))
+    ? apply(state.pending, state.accumulator, Number(state.entry))
     : currentValue(state);
+  if (!Number.isFinite(accumulator)) return errorState;
   return {
     ...state,
-    display: String(accumulator),
+    display: format(accumulator),
     entry: '0',
     typing: false,
     accumulator,
@@ -63,10 +83,11 @@ function pressOperator(state, operator) {
 function pressEquals(state) {
   if (state.pending) {
     const operand = Number(state.entry);
-    const result = operations[state.pending](state.accumulator, operand);
+    const result = apply(state.pending, state.accumulator, operand);
+    if (!Number.isFinite(result)) return errorState;
     return {
       ...state,
-      display: String(result),
+      display: format(result),
       entry: '0',
       typing: false,
       accumulator: result,
@@ -75,8 +96,9 @@ function pressEquals(state) {
     };
   }
   if (state.repeat) {
-    const result = operations[state.repeat.operator](state.accumulator, state.repeat.operand);
-    return { ...state, display: String(result), accumulator: result };
+    const result = apply(state.repeat.operator, state.accumulator, state.repeat.operand);
+    if (!Number.isFinite(result)) return errorState;
+    return { ...state, display: format(result), accumulator: result };
   }
   return state;
 }
