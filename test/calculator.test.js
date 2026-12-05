@@ -218,6 +218,18 @@ test('C after = clears the result like AC, so the display and the next operation
   assert.equal(display('5', '+', '3', '=', 'C', '7'), '7');
 });
 
+test('= or an operator with no Entry after a Pending operator uses the Accumulator as the right-hand side', () => {
+  assert.equal(display('2', '+', '='), '4');
+  assert.equal(display('2', '*', '='), '4');
+  assert.equal(display('2', '+', '=', '='), '6');
+  assert.equal(display('2', '+', '3', '*', '='), '25');
+});
+
+test('an Entry cleared with C is an explicit 0, not a missing Entry', () => {
+  assert.equal(display('5', '+', 'C', '='), '5');
+  assert.equal(display('5', '*', 'C', '='), '0');
+});
+
 test('a result shown in exponential notation can have its sign toggled', () => {
   assert.equal(display('1', '0', '0', '0', '0', '0', '0', '*', '1', '0', '0', '0', '0', '0', '0', '=', '±'), '-1e+12');
 });

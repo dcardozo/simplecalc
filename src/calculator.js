@@ -48,7 +48,7 @@ export function press(state, key) {
 // it clears everything, so the Display (0) and the next operation agree.
 function pressClear(state) {
   if (!state.typing && !state.pending && state.accumulator !== null) return initialState;
-  return { ...state, display: '0', entry: '0', typing: false };
+  return { ...state, display: '0', entry: '0', typing: true };
 }
 
 function pressSignToggle(state) {
@@ -89,7 +89,8 @@ function pressOperator(state, operator) {
 
 function pressEquals(state) {
   if (state.pending) {
-    const operand = Number(state.entry);
+    // With no Entry, the Accumulator is the right-hand side (2 + = shows 4).
+    const operand = state.typing ? Number(state.entry) : state.accumulator;
     const result = apply(state.pending, state.accumulator, operand);
     if (!Number.isFinite(result)) return errorState;
     return {
