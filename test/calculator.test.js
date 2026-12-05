@@ -183,8 +183,31 @@ test('± toggles the sign of the entry', () => {
   assert.equal(display('1', '.', '5', '±'), '-1.5');
 });
 
-test('± on a zero entry leaves 0', () => {
+test('± on a zero entry never shows a negative zero', () => {
   assert.equal(display('±'), '0');
+  assert.equal(display('0', '±'), '0');
+  assert.equal(display('0', '.', '±'), '0.');
+  assert.equal(display('0', '.', '±', '±'), '0.');
+});
+
+test('backspacing a negative entry down to zero never shows a negative zero', () => {
+  const keys = ['0', '.', '5', '±', 'Backspace', 'Backspace', 'Backspace'];
+  const shown = keys.map((_, i) => display(...keys.slice(0, i + 1)));
+  assert.deepEqual(shown, ['0', '0.', '0.5', '-0.5', '0.', '0', '0']);
+});
+
+test('± before typing makes the next Entry negative', () => {
+  assert.equal(display('±', '5'), '-5');
+  assert.equal(display('±', '.', '5'), '-0.5');
+  assert.equal(display('0', '.', '±', '5'), '-0.5');
+  assert.equal(display('±', '5', '±'), '5');
+});
+
+test('± after an operator starts a negative Entry', () => {
+  assert.equal(display('5', '+', '±', '3', '='), '2');
+  assert.equal(display('5', '*', '±', '3', '='), '-15');
+  assert.equal(display('5', '+', '±'), '0');
+  assert.equal(display('5', '+', '±', '='), '5');
 });
 
 test('backspace works on a negative entry', () => {
@@ -209,6 +232,25 @@ test('C, AC, backspace and sign toggle after Error start from a clean state', ()
   assert.equal(display('5', '/', '0', '=', 'Backspace'), '0');
   assert.equal(display('5', '/', '0', '=', '±'), '0');
   assert.equal(display('5', '/', '0', '=', 'C', '2', '+', '1', '='), '3');
+});
+
+test('C after = clears the result like AC, so the display and the next operation agree', () => {
+  assert.equal(display('5', '+', '3', '=', 'C'), '0');
+  assert.equal(display('5', '+', '3', '=', 'C', '='), '0');
+  assert.equal(display('5', '+', '3', '=', 'C', '+', '1', '='), '1');
+  assert.equal(display('5', '+', '3', '=', 'C', '7'), '7');
+});
+
+test('= or an operator with no Entry after a Pending operator uses the Accumulator as the right-hand side', () => {
+  assert.equal(display('2', '+', '='), '4');
+  assert.equal(display('2', '*', '='), '4');
+  assert.equal(display('2', '+', '=', '='), '6');
+  assert.equal(display('2', '+', '3', '*', '='), '25');
+});
+
+test('an Entry cleared with C is an explicit 0, not a missing Entry', () => {
+  assert.equal(display('5', '+', 'C', '='), '5');
+  assert.equal(display('5', '*', 'C', '='), '0');
 });
 
 test('a result shown in exponential notation can have its sign toggled', () => {
