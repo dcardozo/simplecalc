@@ -36,6 +36,51 @@ test('a decimal point alone becomes 0.', () => {
   assert.equal(display('.'), '0.');
 });
 
+test('2 + 3 = shows 5', () => {
+  assert.equal(display('2', '+', '3', '='), '5');
+});
+
+test('subtraction, multiplication and division work like addition', () => {
+  assert.equal(display('9', '-', '4', '='), '5');
+  assert.equal(display('6', '*', '7', '='), '42');
+  assert.equal(display('8', '/', '4', '='), '2');
+});
+
+test('chained operators are applied left to right with no precedence', () => {
+  assert.equal(display('2', '+', '3', '*', '4', '='), '20');
+});
+
+test('the display shows the running result as soon as the next operator is pressed', () => {
+  assert.equal(display('2', '+', '3', '*'), '5');
+});
+
+test('an operator pressed right after an operator replaces the pending operator', () => {
+  assert.equal(display('2', '+', '*', '3', '='), '6');
+  assert.equal(display('2', '+', '3', '*', '-'), '5');
+  assert.equal(display('2', '+', '3', '*', '-', '1', '='), '4');
+});
+
+test('pressing = again repeats the last operation', () => {
+  assert.equal(display('2', '+', '3', '=', '='), '8');
+  assert.equal(display('2', '+', '3', '=', '=', '='), '11');
+  assert.equal(display('9', '-', '2', '=', '='), '5');
+});
+
+test('typing a digit after = starts a fresh entry', () => {
+  assert.equal(display('2', '+', '3', '=', '7'), '7');
+  assert.equal(display('2', '+', '3', '=', '.', '5'), '0.5');
+  assert.equal(display('2', '+', '3', '=', '7', '+', '1', '='), '8');
+});
+
+test('a fresh entry after = is not combined with the previous operation', () => {
+  assert.equal(display('2', '+', '3', '=', '7', '='), '7');
+});
+
+test('an operator after = continues from the result', () => {
+  assert.equal(display('2', '+', '3', '=', '*', '4', '='), '20');
+  assert.equal(display('2', '+', '3', '=', '*'), '5');
+});
+
 test('keys that are not digits or a decimal point leave the display unchanged', () => {
   assert.equal(display('7', 'foo'), '7');
   assert.equal(display('7', '+'), '7');
