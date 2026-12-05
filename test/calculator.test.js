@@ -183,8 +183,31 @@ test('± toggles the sign of the entry', () => {
   assert.equal(display('1', '.', '5', '±'), '-1.5');
 });
 
-test('± on a zero entry leaves 0', () => {
+test('± on a zero entry never shows a negative zero', () => {
   assert.equal(display('±'), '0');
+  assert.equal(display('0', '±'), '0');
+  assert.equal(display('0', '.', '±'), '0.');
+  assert.equal(display('0', '.', '±', '±'), '0.');
+});
+
+test('backspacing a negative entry down to zero never shows a negative zero', () => {
+  const keys = ['0', '.', '5', '±', 'Backspace', 'Backspace', 'Backspace'];
+  const shown = keys.map((_, i) => display(...keys.slice(0, i + 1)));
+  assert.deepEqual(shown, ['0', '0.', '0.5', '-0.5', '0.', '0', '0']);
+});
+
+test('± before typing makes the next Entry negative', () => {
+  assert.equal(display('±', '5'), '-5');
+  assert.equal(display('±', '.', '5'), '-0.5');
+  assert.equal(display('0', '.', '±', '5'), '-0.5');
+  assert.equal(display('±', '5', '±'), '5');
+});
+
+test('± after an operator starts a negative Entry', () => {
+  assert.equal(display('5', '+', '±', '3', '='), '2');
+  assert.equal(display('5', '*', '±', '3', '='), '-15');
+  assert.equal(display('5', '+', '±'), '0');
+  assert.equal(display('5', '+', '±', '='), '5');
 });
 
 test('backspace works on a negative entry', () => {

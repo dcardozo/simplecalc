@@ -58,9 +58,14 @@ function pressSignToggle(state) {
     const accumulator = -state.accumulator;
     return { ...state, display: format(accumulator), accumulator };
   }
-  if (Number(state.entry) === 0 && !state.entry.includes('.')) return state;
+  // The sign is kept on a zero Entry too (± then 5 gives -5); showEntry hides it.
   const entry = state.entry.startsWith('-') ? state.entry.slice(1) : '-' + state.entry;
-  return { ...state, display: entry, entry };
+  return { ...state, display: showEntry(entry), entry, typing: true };
+}
+
+// The Display never shows a negative zero.
+function showEntry(entry) {
+  return Number(entry) === 0 ? entry.replace('-', '') : entry;
 }
 
 // Only a typed Entry can be edited; a result on the Display is left alone.
@@ -68,7 +73,7 @@ function pressBackspace(state) {
   if (!state.typing) return state;
   const trimmed = state.entry.slice(0, -1);
   const entry = trimmed === '' || trimmed === '-' ? '0' : trimmed;
-  return { ...state, display: entry, entry };
+  return { ...state, display: showEntry(entry), entry };
 }
 
 function pressOperator(state, operator) {
@@ -120,6 +125,7 @@ function currentValue(state) {
 function typeDigit(state, key) {
   if (key === '.' && state.entry.includes('.')) return state;
   const fresh = !state.typing && !state.pending ? { accumulator: null, repeat: null } : {};
-  const entry = state.entry === '0' && key !== '.' ? key : state.entry + key;
-  return { ...state, ...fresh, display: entry, entry, typing: true };
+  const zero = state.entry === '0' || state.entry === '-0';
+  const entry = zero && key !== '.' ? state.entry.replace('0', key) : state.entry + key;
+  return { ...state, ...fresh, display: showEntry(entry), entry, typing: true };
 }
