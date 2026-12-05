@@ -85,3 +85,64 @@ test('keys that are not digits or a decimal point leave the display unchanged', 
   assert.equal(display('7', 'foo'), '7');
   assert.equal(display('7', '+'), '7');
 });
+
+test('0.1 + 0.2 = shows 0.3', () => {
+  assert.equal(display('0', '.', '1', '+', '0', '.', '2', '='), '0.3');
+});
+
+test('results are rounded to 12 significant digits', () => {
+  assert.equal(display('1', '/', '3', '='), '0.333333333333');
+  assert.equal(display('2', '/', '3', '='), '0.666666666667');
+  assert.equal(display('1', '0', '/', '3', '='), '3.33333333333');
+});
+
+test('results too large for the display use exponential notation', () => {
+  assert.equal(display('1', '0', '0', '0', '0', '0', '0', '*', '1', '0', '0', '0', '0', '0', '0', '='), '1e+12');
+  assert.equal(display('0', '-', '1', '5', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '='), '-1.5e+13');
+});
+
+test('large results that still fit stay in plain notation', () => {
+  assert.equal(display('9', '9', '9', '9', '9', '9', '*', '1', '0', '0', '0', '0', '0', '0', '='), '999999000000');
+});
+
+test('results too small for the display use exponential notation', () => {
+  assert.equal(display('1', '/', '1', '0', '0', '0', '0', '0', '0', '0', '='), '1e-7');
+  assert.equal(display('1', '/', '3', '0', '0', '0', '0', '0', '0', '0', '='), '3.33333333333e-8');
+  assert.equal(display('1', '/', '1', '0', '0', '0', '0', '0', '0', '='), '0.000001');
+});
+
+test('exponential results keep working in further calculations', () => {
+  assert.equal(display('1', '0', '0', '0', '0', '0', '0', '*', '1', '0', '0', '0', '0', '0', '0', '*', '2', '/', '4', '='), '500000000000');
+  assert.equal(display('1', '0', '0', '0', '0', '0', '0', '*', '1', '0', '0', '0', '0', '0', '0', '*', '1', '0', '/', '4', '='), '2.5e+12');
+});
+
+test('5 / 0 = shows Error', () => {
+  assert.equal(display('5', '/', '0', '='), 'Error');
+});
+
+test('dividing by zero via a chained operator shows Error', () => {
+  assert.equal(display('5', '/', '0', '+'), 'Error');
+});
+
+test('0 / 0 = shows Error', () => {
+  assert.equal(display('0', '/', '0', '='), 'Error');
+});
+
+test('a digit after Error starts a fresh entry', () => {
+  assert.equal(display('5', '/', '0', '=', '7'), '7');
+  assert.equal(display('5', '/', '0', '=', '7', '+', '1', '='), '8');
+});
+
+test('a decimal point after Error starts a fresh entry', () => {
+  assert.equal(display('5', '/', '0', '=', '.', '5'), '0.5');
+});
+
+test('an operator after Error discards the accumulator and pending operator', () => {
+  assert.equal(display('5', '/', '0', '=', '+'), '0');
+  assert.equal(display('5', '/', '0', '=', '+', '3', '='), '3');
+});
+
+test('equals after Error leaves a clean display and repeats nothing', () => {
+  assert.equal(display('5', '/', '0', '=', '='), '0');
+  assert.equal(display('2', '+', '3', '=', '/', '0', '=', '='), '0');
+});
