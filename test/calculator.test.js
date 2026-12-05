@@ -146,3 +146,71 @@ test('equals after Error leaves a clean display and repeats nothing', () => {
   assert.equal(display('5', '/', '0', '=', '='), '0');
   assert.equal(display('2', '+', '3', '=', '/', '0', '=', '='), '0');
 });
+
+test('C clears the entry and keeps the accumulator and pending operator', () => {
+  assert.equal(display('1', '2', '3', 'C'), '0');
+  assert.equal(display('5', '+', '3', 'C', '2', '='), '7');
+});
+
+test('AC clears the entry, accumulator and pending operator', () => {
+  assert.equal(display('5', '+', '3', 'AC'), '0');
+  assert.equal(display('5', '+', '3', 'AC', '2', '='), '2');
+  assert.equal(display('5', '+', '3', 'AC', '2', '+', '1', '='), '3');
+});
+
+test('backspace deletes the last typed digit', () => {
+  assert.equal(display('1', '2', '3', 'Backspace'), '12');
+  assert.equal(display('1', '.', '5', 'Backspace', 'Backspace'), '1');
+  assert.equal(display('1', '.', 'Backspace'), '1');
+});
+
+test('backspace on a single-digit entry leaves 0', () => {
+  assert.equal(display('7', 'Backspace'), '0');
+  assert.equal(display('Backspace'), '0');
+  assert.equal(display('7', 'Backspace', '4'), '4');
+});
+
+test('backspace does not alter a result shown after an operator or equals', () => {
+  assert.equal(display('2', '+', '3', '=', 'Backspace'), '5');
+  assert.equal(display('2', '+', '3', '+', 'Backspace'), '5');
+  assert.equal(display('2', '+', 'Backspace', '3', '='), '5');
+});
+
+test('± toggles the sign of the entry', () => {
+  assert.equal(display('5', '±'), '-5');
+  assert.equal(display('5', '±', '±'), '5');
+  assert.equal(display('5', '±', '3'), '-53');
+  assert.equal(display('1', '.', '5', '±'), '-1.5');
+});
+
+test('± on a zero entry leaves 0', () => {
+  assert.equal(display('±'), '0');
+});
+
+test('backspace works on a negative entry', () => {
+  assert.equal(display('1', '2', '±', 'Backspace'), '-1');
+  assert.equal(display('5', '±', 'Backspace'), '0');
+});
+
+test('negative numbers calculate correctly', () => {
+  assert.equal(display('5', '±', '+', '3', '='), '-2');
+  assert.equal(display('5', '-', '3', '±', '='), '8');
+  assert.equal(display('2', '*', '4', '±', '='), '-8');
+});
+
+test('± after = negates the result', () => {
+  assert.equal(display('2', '+', '3', '=', '±'), '-5');
+  assert.equal(display('2', '+', '3', '=', '±', '+', '1', '='), '-4');
+});
+
+test('C, AC, backspace and sign toggle after Error start from a clean state', () => {
+  assert.equal(display('5', '/', '0', '=', 'C'), '0');
+  assert.equal(display('5', '/', '0', '=', 'AC'), '0');
+  assert.equal(display('5', '/', '0', '=', 'Backspace'), '0');
+  assert.equal(display('5', '/', '0', '=', '±'), '0');
+  assert.equal(display('5', '/', '0', '=', 'C', '2', '+', '1', '='), '3');
+});
+
+test('a result shown in exponential notation can have its sign toggled', () => {
+  assert.equal(display('1', '0', '0', '0', '0', '0', '0', '*', '1', '0', '0', '0', '0', '0', '0', '=', '±'), '-1e+12');
+});

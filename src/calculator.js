@@ -28,14 +28,40 @@ function format(value) {
 
 const errorState = { ...initialState, display: 'Error', error: true };
 
+const commands = ['=', 'C', 'AC', 'Backspace', '±'];
+
 export function press(state, key) {
-  const known = /^[0-9.]$/.test(key) || key in operations || key === '=';
+  const known = /^[0-9.]$/.test(key) || key in operations || commands.includes(key);
   if (!known) return state;
   // The next key after the Error state starts over from a fresh Entry.
   if (state.error) state = initialState;
   if (/^[0-9.]$/.test(key)) return typeDigit(state, key);
   if (key in operations) return pressOperator(state, key);
-  return pressEquals(state);
+  if (key === '=') return pressEquals(state);
+  if (key === 'C') return { ...state, display: '0', entry: '0', typing: false };
+  if (key === 'AC') return initialState;
+  if (key === 'Backspace') return pressBackspace(state);
+  return pressSignToggle(state);
+}
+
+function pressSignToggle(state) {
+  const showingResult = !state.typing && !state.pending && state.accumulator !== null;
+  if (showingResult) {
+    if (state.accumulator === 0) return state;
+    const accumulator = -state.accumulator;
+    return { ...state, display: format(accumulator), accumulator };
+  }
+  if (Number(state.entry) === 0 && !state.entry.includes('.')) return state;
+  const entry = state.entry.startsWith('-') ? state.entry.slice(1) : '-' + state.entry;
+  return { ...state, display: entry, entry };
+}
+
+// Only a typed Entry can be edited; a result on the Display is left alone.
+function pressBackspace(state) {
+  if (!state.typing) return state;
+  const trimmed = state.entry.slice(0, -1);
+  const entry = trimmed === '' || trimmed === '-' ? '0' : trimmed;
+  return { ...state, display: entry, entry };
 }
 
 function pressOperator(state, operator) {
