@@ -1,7 +1,9 @@
 export const initialState = {
   display: '0',
   entry: '0',
-  typing: false,
+  // True once the Entry has been typed or explicitly cleared/negated, so it is
+  // an operand; false while the Display shows the Accumulator instead.
+  hasEntry: false,
   accumulator: null,
   pending: null,
   repeat: null,
@@ -28,31 +30,43 @@ function format(value) {
 
 const errorState = { ...initialState, display: 'Error', error: true };
 
-const commands = ['=', 'C', 'AC', 'Backspace', '±'];
+// Moves to the new Accumulator value, or to the Error state if it is not finite.
+function settle(state, value, changes) {
+  if (!Number.isFinite(value)) return errorState;
+  return { ...state, display: format(value), accumulator: value, ...changes };
+}
+
+const handlers = {
+  '=': pressEquals,
+  C: pressClear,
+  AC: () => initialState,
+  Backspace: pressBackspace,
+  '±': pressSignToggle,
+};
+
+function handlerFor(key) {
+  if (/^[0-9.]$/.test(key)) return typeDigit;
+  if (Object.hasOwn(operations, key)) return pressOperator;
+  return Object.hasOwn(handlers, key) ? handlers[key] : null;
+}
 
 export function press(state, key) {
-  const known = /^[0-9.]$/.test(key) || key in operations || commands.includes(key);
-  if (!known) return state;
+  const handler = handlerFor(key);
+  if (!handler) return state;
   // The next key after the Error state starts over from a fresh Entry.
   if (state.error) state = initialState;
-  if (/^[0-9.]$/.test(key)) return typeDigit(state, key);
-  if (key in operations) return pressOperator(state, key);
-  if (key === '=') return pressEquals(state);
-  if (key === 'C') return pressClear(state);
-  if (key === 'AC') return initialState;
-  if (key === 'Backspace') return pressBackspace(state);
-  return pressSignToggle(state);
+  return handler(state, key);
 }
 
 // With no Entry and no Pending operator the Display shows a result; clearing
 // it clears everything, so the Display (0) and the next operation agree.
 function pressClear(state) {
-  if (!state.typing && !state.pending && state.accumulator !== null) return initialState;
-  return { ...state, display: '0', entry: '0', typing: true };
+  if (!state.hasEntry && !state.pending && state.accumulator !== null) return initialState;
+  return { ...state, display: '0', entry: '0', hasEntry: true };
 }
 
 function pressSignToggle(state) {
-  const showingResult = !state.typing && !state.pending && state.accumulator !== null;
+  const showingResult = !state.hasEntry && !state.pending && state.accumulator !== null;
   if (showingResult) {
     if (state.accumulator === 0) return state;
     const accumulator = -state.accumulator;
@@ -60,7 +74,7 @@ function pressSignToggle(state) {
   }
   // The sign is kept on a zero Entry too (± then 5 gives -5); showEntry hides it.
   const entry = state.entry.startsWith('-') ? state.entry.slice(1) : '-' + state.entry;
-  return { ...state, display: showEntry(entry), entry, typing: true };
+  return { ...state, display: showEntry(entry), entry, hasEntry: true };
 }
 
 // The Display never shows a negative zero.
@@ -70,48 +84,34 @@ function showEntry(entry) {
 
 // Only a typed Entry can be edited; a result on the Display is left alone.
 function pressBackspace(state) {
-  if (!state.typing) return state;
+  if (!state.hasEntry) return state;
   const trimmed = state.entry.slice(0, -1);
   const entry = trimmed === '' || trimmed === '-' ? '0' : trimmed;
   return { ...state, display: showEntry(entry), entry };
 }
 
 function pressOperator(state, operator) {
-  if (state.pending && !state.typing) return { ...state, pending: operator };
-  const accumulator = state.pending
+  if (state.pending && !state.hasEntry) return { ...state, pending: operator };
+  const value = state.pending
     ? apply(state.pending, state.accumulator, Number(state.entry))
     : currentValue(state);
-  if (!Number.isFinite(accumulator)) return errorState;
-  return {
-    ...state,
-    display: format(accumulator),
-    entry: '0',
-    typing: false,
-    accumulator,
-    pending: operator,
-  };
+  return settle(state, value, { entry: '0', hasEntry: false, pending: operator });
 }
 
 function pressEquals(state) {
   if (state.pending) {
     // With no Entry, the Accumulator is the right-hand side (2 + = shows 4).
-    const operand = state.typing ? Number(state.entry) : state.accumulator;
+    const operand = state.hasEntry ? Number(state.entry) : state.accumulator;
     const result = apply(state.pending, state.accumulator, operand);
-    if (!Number.isFinite(result)) return errorState;
-    return {
-      ...state,
-      display: format(result),
+    return settle(state, result, {
       entry: '0',
-      typing: false,
-      accumulator: result,
+      hasEntry: false,
       pending: null,
       repeat: { operator: state.pending, operand },
-    };
+    });
   }
   if (state.repeat) {
-    const result = apply(state.repeat.operator, state.accumulator, state.repeat.operand);
-    if (!Number.isFinite(result)) return errorState;
-    return { ...state, display: format(result), accumulator: result };
+    return settle(state, apply(state.repeat.operator, state.accumulator, state.repeat.operand));
   }
   return state;
 }
@@ -119,13 +119,13 @@ function pressEquals(state) {
 // The value an operator acts on when there is no Pending operator: the Entry
 // being typed, or otherwise the Accumulator left over from the last equals.
 function currentValue(state) {
-  return state.typing || state.accumulator === null ? Number(state.entry) : state.accumulator;
+  return state.hasEntry || state.accumulator === null ? Number(state.entry) : state.accumulator;
 }
 
 function typeDigit(state, key) {
   if (key === '.' && state.entry.includes('.')) return state;
-  const fresh = !state.typing && !state.pending ? { accumulator: null, repeat: null } : {};
+  const fresh = !state.hasEntry && !state.pending ? { accumulator: null, repeat: null } : {};
   const zero = state.entry === '0' || state.entry === '-0';
   const entry = zero && key !== '.' ? state.entry.replace('0', key) : state.entry + key;
-  return { ...state, ...fresh, display: showEntry(entry), entry, typing: true };
+  return { ...state, ...fresh, display: showEntry(entry), entry, hasEntry: true };
 }
