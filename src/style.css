@@ -3,68 +3,126 @@
   --bg: #f2f2f5;
   --card: #ffffff;
   --text: #1c1c1e;
+  --display-bg: #f2f2f7;
   --key: #e5e5ea;
-  --operator: #ff9f0a;
+  --key-active: #d1d1d6;
+  --operator: #b45309;
+  --operator-active: #92400e;
   --operator-text: #ffffff;
+  --focus: #0a60d6;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1c1e;
-    --card: #2c2c2e;
+    --bg: #000000;
+    --card: #1c1c1e;
     --text: #f2f2f7;
+    --display-bg: #000000;
     --key: #3a3a3c;
+    --key-active: #636366;
     --operator: #ff9f0a;
+    --operator-active: #cc7f08;
     --operator-text: #1c1c1e;
+    --focus: #64a8ff;
   }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
+  padding: 1rem;
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 .calculator {
-  width: min(20rem, 92vw);
+  width: 100%;
+  max-width: 22rem;
   padding: 1rem;
-  border-radius: 1rem;
+  border-radius: 1.5rem;
   background: var(--card);
-  box-shadow: 0 4px 20px rgb(0 0 0 / 0.15);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.18);
 }
 
 .display {
   display: block;
+  min-height: 4.5rem;
   margin-bottom: 1rem;
-  padding: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: var(--display-bg);
+  color: var(--text);
   text-align: right;
-  font-size: 2.5rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 2.25rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  /* Long results wrap onto further lines instead of overflowing or being cut off. */
+  overflow-wrap: anywhere;
+  word-break: break-all;
 }
 
 .keys {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 0.5rem;
+  gap: 0.625rem;
 }
 
 button {
-  padding: 1rem 0;
+  min-height: 3.5rem;
+  padding: 0;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: 1rem;
   background: var(--key);
-  color: inherit;
+  color: var(--text);
+  font: inherit;
   font-size: 1.5rem;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+  background: var(--key-active);
+}
+
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 button.operator {
   background: var(--operator);
   color: var(--operator-text);
+}
+
+button.operator:active {
+  background: var(--operator-active);
+}
+
+@media (max-width: 22rem) {
+  body {
+    padding: 0.5rem;
+  }
+
+  .calculator {
+    padding: 0.75rem;
+  }
+
+  .keys {
+    gap: 0.5rem;
+  }
+
+  .display {
+    font-size: 2rem;
+  }
 }
