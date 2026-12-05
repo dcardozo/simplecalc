@@ -4,6 +4,8 @@
   --card: #ffffff;
   --text: #1c1c1e;
   --key: #e5e5ea;
+  --operator: #ff9f0a;
+  --operator-text: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -12,6 +14,8 @@
     --card: #2c2c2e;
     --text: #f2f2f7;
     --key: #3a3a3c;
+    --operator: #ff9f0a;
+    --operator-text: #1c1c1e;
   }
 }
 
@@ -46,7 +50,7 @@ body {
 
 .keys {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.5rem;
 }
 
@@ -60,6 +64,7 @@ button {
   cursor: pointer;
 }
 
-button.wide {
-  grid-column: span 2;
+button.operator {
+  background: var(--operator);
+  color: var(--operator-text);
 }
