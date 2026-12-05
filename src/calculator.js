@@ -18,7 +18,31 @@ export function press(state, key) {
   if (/^[0-9.]$/.test(key)) return typeDigit(state, key);
   if (key in operations) return pressOperator(state, key);
   if (key === '=') return pressEquals(state);
+  if (key === 'C') return { ...state, display: '0', entry: '0', typing: false };
+  if (key === 'AC') return initialState;
+  if (key === 'Backspace') return pressBackspace(state);
+  if (key === '±') return pressSignToggle(state);
   return state;
+}
+
+function pressSignToggle(state) {
+  const showingResult = !state.typing && !state.pending && state.accumulator !== null;
+  if (showingResult) {
+    if (state.accumulator === 0) return state;
+    const accumulator = -state.accumulator;
+    return { ...state, display: String(accumulator), accumulator };
+  }
+  if (Number(state.entry) === 0 && !state.entry.includes('.')) return state;
+  const entry = state.entry.startsWith('-') ? state.entry.slice(1) : '-' + state.entry;
+  return { ...state, display: entry, entry };
+}
+
+// Only a typed Entry can be edited; a result on the Display is left alone.
+function pressBackspace(state) {
+  if (!state.typing) return state;
+  const trimmed = state.entry.slice(0, -1);
+  const entry = trimmed === '' || trimmed === '-' ? '0' : trimmed;
+  return { ...state, display: entry, entry };
 }
 
 function pressOperator(state, operator) {
