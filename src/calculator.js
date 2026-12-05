@@ -38,10 +38,17 @@ export function press(state, key) {
   if (/^[0-9.]$/.test(key)) return typeDigit(state, key);
   if (key in operations) return pressOperator(state, key);
   if (key === '=') return pressEquals(state);
-  if (key === 'C') return { ...state, display: '0', entry: '0', typing: false };
+  if (key === 'C') return pressClear(state);
   if (key === 'AC') return initialState;
   if (key === 'Backspace') return pressBackspace(state);
   return pressSignToggle(state);
+}
+
+// With no Entry and no Pending operator the Display shows a result; clearing
+// it clears everything, so the Display (0) and the next operation agree.
+function pressClear(state) {
+  if (!state.typing && !state.pending && state.accumulator !== null) return initialState;
+  return { ...state, display: '0', entry: '0', typing: false };
 }
 
 function pressSignToggle(state) {

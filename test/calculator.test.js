@@ -211,6 +211,13 @@ test('C, AC, backspace and sign toggle after Error start from a clean state', ()
   assert.equal(display('5', '/', '0', '=', 'C', '2', '+', '1', '='), '3');
 });
 
+test('C after = clears the result like AC, so the display and the next operation agree', () => {
+  assert.equal(display('5', '+', '3', '=', 'C'), '0');
+  assert.equal(display('5', '+', '3', '=', 'C', '='), '0');
+  assert.equal(display('5', '+', '3', '=', 'C', '+', '1', '='), '1');
+  assert.equal(display('5', '+', '3', '=', 'C', '7'), '7');
+});
+
 test('a result shown in exponential notation can have its sign toggled', () => {
   assert.equal(display('1', '0', '0', '0', '0', '0', '0', '*', '1', '0', '0', '0', '0', '0', '0', '=', '±'), '-1e+12');
 });
