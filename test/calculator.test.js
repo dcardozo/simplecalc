@@ -5,7 +5,7 @@ import { initialState, press } from '../src/calculator.js';
 const display = (...keys) => keys.reduce(press, initialState).display;
 
 test('shows 0 before any key is pressed', () => {
-  assert.equal(initialState.display, '0');
+  assert.equal(display(), '0');
 });
 
 test('digits build an entry on the display', () => {
@@ -30,4 +30,13 @@ test('extra leading zeros collapse', () => {
 
 test('zeros after the decimal point are kept', () => {
   assert.equal(display('0', '.', '0', '5'), '0.05');
+});
+
+test('a decimal point alone becomes 0.', () => {
+  assert.equal(display('.'), '0.');
+});
+
+test('keys that are not digits or a decimal point leave the display unchanged', () => {
+  assert.equal(display('7', 'foo'), '7');
+  assert.equal(display('7', '+'), '7');
 });
